@@ -18,7 +18,8 @@ export const useOnlineGame = (setScreen, mySessionId, localIp, playerName) => {
     players: 2, // 2 = unlimited mode, shows as ∞ in UI
     type: 'in_person',
     isPrivate: false,
-    showMonoHints: true
+    showMonoHints: true,
+    turnDirection: 'random'
   });
 
   // Socket Event Listeners
@@ -134,7 +135,8 @@ export const useOnlineGame = (setScreen, mySessionId, localIp, playerName) => {
           players: newGameSettings.players,
           type: newGameSettings.type,
           isPrivate: newGameSettings.isPrivate,
-          showMonoHints: newGameSettings.showMonoHints
+          showMonoHints: newGameSettings.showMonoHints,
+          turnDirection: newGameSettings.turnDirection
         },
         playerId: mySessionId,
         localIp: localIp
