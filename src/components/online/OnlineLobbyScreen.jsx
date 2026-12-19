@@ -20,7 +20,7 @@ const OnlineLobbyScreen = ({ setScreen, onlineGames = [], lanGames = [],
     if (!socket) return;
 
     const subscribeToLanGames = () => {
-      socket.emit('requestLanGames', { localIp });
+      socket.emit('watchLanGames', { localIp });
     };
 
     socket.on('connect', subscribeToLanGames);
@@ -28,6 +28,7 @@ const OnlineLobbyScreen = ({ setScreen, onlineGames = [], lanGames = [],
 
     return () => {
       socket.off('connect', subscribeToLanGames);
+      if (socket.connected) socket.emit('unwatchLanGames');
     };
   }, [socket, localIp]);
 
