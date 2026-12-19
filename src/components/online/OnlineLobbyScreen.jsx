@@ -15,32 +15,54 @@ const OnlineLobbyScreen = ({ setScreen, onlineGames = [], lanGames = [],
 
   const targetRoomId = roomIdFromUrl || selectedRoomId;
 
-  // Request LAN games when connected
+  // Keep the LAN discovery subscription alive across reconnects.
   useEffect(() => {
-    if (socket) {
-      socket.emit('requestLanGames', { localIp });
-    }
+    if (!socket) return;
+
+    const subscribeToLanGames = () => {
+      socket.emit('watchLanGames', { localIp });
+    };
+
+    socket.on('connect', subscribeToLanGames);
+    if (socket.connected) subscribeToLanGames();
+
+    return () => {
+      socket.off('connect', subscribeToLanGames);
+      if (socket.connected) socket.emit('unwatchLanGames');
+    };
   }, [socket, localIp]);
 
-  // Check room status when targetRoomId changes
+  // Subscribe to live room availability while a room is selected.
   useEffect(() => {
-    if (targetRoomId && socket) {
-      setCheckingRoom(true);
-      socket.emit('checkRoom', { roomId: targetRoomId });
-
-      const handleRoomStatus = (status) => {
-        setRoomStatus(status);
-        setCheckingRoom(false);
-      };
-
-      socket.on('roomStatus', handleRoomStatus);
-
-      return () => {
-        socket.off('roomStatus', handleRoomStatus);
-      };
-    } else {
+    if (!targetRoomId || !socket) {
       setRoomStatus(null);
+      setCheckingRoom(false);
+      return;
     }
+
+    setRoomStatus(null);
+    setCheckingRoom(true);
+
+    const handleRoomStatus = (status) => {
+      setRoomStatus(status);
+      setCheckingRoom(false);
+    };
+
+    const subscribeToRoomStatus = () => {
+      socket.emit('watchRoomStatus', { roomId: targetRoomId });
+    };
+
+    socket.on('roomStatus', handleRoomStatus);
+    socket.on('connect', subscribeToRoomStatus);
+    if (socket.connected) subscribeToRoomStatus();
+
+    return () => {
+      socket.off('roomStatus', handleRoomStatus);
+      socket.off('connect', subscribeToRoomStatus);
+      if (socket.connected) {
+        socket.emit('unwatchRoomStatus', { roomId: targetRoomId });
+      }
+    };
   }, [targetRoomId, socket]);
 
   const safeLanGames = Array.isArray(lanGames) ? lanGames : [];

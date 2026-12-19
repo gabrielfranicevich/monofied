@@ -1,12 +1,13 @@
 /**
  * RoomManager - Centralizes room state management and broadcasting
  */
-const { generateRoomCode, sanitizeName } = require('./utils.cjs');
+const { generateRoomCode, getIpSubnet, sanitizeName } = require('./utils.cjs');
 
 class RoomManager {
   constructor(io) {
     this.io = io;
     this.rooms = {};
+    this.lanSubscribers = new Map();
   }
 
   // --- Read Methods ---
@@ -36,12 +37,92 @@ class RoomManager {
 
   broadcastRoomList() {
     this.io.emit('roomList', this.getRoomsList());
+    this.broadcastLanGamesList();
   }
 
   broadcastRoomUpdate(roomId) {
     const room = this.rooms[roomId];
     if (room) {
       this.io.to(roomId).emit('roomUpdated', room);
+    }
+    this.broadcastRoomStatus(roomId);
+  }
+
+  getRoomStatus(roomId) {
+    const room = this.rooms[roomId];
+    if (!room) {
+      return { exists: false, error: 'La sala no existe' };
+    }
+
+    if (room.players.length >= room.settings.players && room.settings.players !== 2) {
+      return { exists: true, full: true, error: 'La sala está llena' };
+    }
+
+    return {
+      exists: true,
+      full: false,
+      room: {
+        id: room.id,
+        roomName: room.roomName,
+        players: room.players.map(({ name }) => ({ name })),
+        settings: {
+          players: room.settings.players,
+          type: room.settings.type
+        }
+      }
+    };
+  }
+
+  emitRoomStatus(socket, roomId) {
+    socket.emit('roomStatus', this.getRoomStatus(roomId));
+  }
+
+  broadcastRoomStatus(roomId) {
+    this.io.to(`room-status:${roomId}`).emit('roomStatus', this.getRoomStatus(roomId));
+  }
+
+  subscribeToLanGames(socket, clientIp, localIp) {
+    this.lanSubscribers.set(socket.id, { socket, clientIp, localIp });
+    this.emitLanGamesList(socket, clientIp, localIp);
+  }
+
+  unsubscribeFromLanGames(socketId) {
+    this.lanSubscribers.delete(socketId);
+  }
+
+  emitLanGamesList(socket, clientIp, localIp) {
+    const requesterPublicSubnet = getIpSubnet(clientIp);
+    const requesterLocalSubnet = getIpSubnet(localIp);
+
+    const lanGames = this.getAllRooms()
+      .filter(room => {
+        const roomLocalSubnet = getIpSubnet(room.creatorLocalIp);
+        const roomPublicSubnet = getIpSubnet(room.creatorPublicIp);
+
+        return Boolean(
+          (requesterLocalSubnet && roomLocalSubnet && requesterLocalSubnet === roomLocalSubnet) ||
+          (requesterPublicSubnet && roomPublicSubnet && requesterPublicSubnet === roomPublicSubnet)
+        );
+      })
+      .map(room => ({
+        id: room.id,
+        name: room.roomName || room.players[0].name,
+        players: room.players.length,
+        maxPlayers: room.settings.players,
+        type: room.settings.type,
+        status: room.status
+      }));
+
+    socket.emit('lanGamesList', lanGames);
+  }
+
+  broadcastLanGamesList() {
+    for (const { socket, clientIp, localIp } of this.lanSubscribers.values()) {
+      if (socket.connected) {
+        this.emitLanGamesList(socket, clientIp, localIp);
+      } else {
+        this.unsubscribeFromLanGames(socket.id);
+      }
     }
   }
 
@@ -78,6 +159,7 @@ class RoomManager {
     socket.join(roomId);
     socket.emit('roomCreated', this.rooms[roomId]);
     this.broadcastRoomList();
+    this.broadcastRoomStatus(roomId);
     console.log(`Room ${roomId} created by ${socket.id} (${safeName})`);
 
     return this.rooms[roomId];
@@ -88,6 +170,7 @@ class RoomManager {
       delete this.rooms[roomId];
       console.log(`${reason}: ${roomId}`);
       this.broadcastRoomList();
+      this.broadcastRoomStatus(roomId);
     }
   }
 

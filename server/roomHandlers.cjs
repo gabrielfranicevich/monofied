@@ -96,15 +96,14 @@ function setupRoomHandlers(socket, roomManager, clientIp) {
     roomManager.leaveRoom(socket, roomId, playerId);
   });
 
-  socket.on('checkRoom', ({ roomId }) => {
-    const room = roomManager.getRoom(roomId.toUpperCase());
-    if (!room) {
-      socket.emit('roomStatus', { exists: false, error: 'La sala no existe' });
-    } else if (room.players.length >= room.settings.players && room.settings.players !== 2) {
-      socket.emit('roomStatus', { exists: true, full: true, error: 'La sala está llena' });
-    } else {
-      socket.emit('roomStatus', { exists: true, full: false, room: room });
-    }
+  socket.on('watchRoomStatus', ({ roomId }) => {
+    const normalizedRoomId = roomId.trim().toUpperCase();
+    socket.join(`room-status:${normalizedRoomId}`);
+    roomManager.emitRoomStatus(socket, normalizedRoomId);
+  });
+
+  socket.on('unwatchRoomStatus', ({ roomId }) => {
+    socket.leave(`room-status:${roomId.trim().toUpperCase()}`);
   });
 
   socket.on('requestRoomList', () => {

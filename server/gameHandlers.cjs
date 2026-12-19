@@ -45,6 +45,8 @@ function setupGameHandlers(socket, roomManager) {
       };
 
       roomManager.emitToRoom(roomId, 'gameStarted', room);
+      roomManager.broadcastRoomStatus(roomId);
+      roomManager.broadcastRoomList();
     }
   });
 
@@ -198,6 +200,7 @@ function setupGameHandlers(socket, roomManager) {
       room.gameData = null;
       room.status = 'waiting';
       roomManager.emitToRoom(roomId, 'gameReset', room);
+      roomManager.broadcastRoomStatus(roomId);
       roomManager.broadcastRoomList();
     }
   });
