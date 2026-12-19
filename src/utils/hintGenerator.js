@@ -7,7 +7,7 @@ let generatorPromise;
 const normalize = value => value
   .toLowerCase()
   .normalize('NFC')
-  .replace(/^[\s"'“”‘’[\](){}]+|[\s"'“”‘’[\](){}.,;:!?]+$/gu, '')
+  .replace(/^[\s"'“”‘’\[\](){}]+|[\s"'“”‘’\[\](){}.,;:!?]+$/gu, '')
   .trim();
 
 const isTooSimilar = (candidate, original) => {
