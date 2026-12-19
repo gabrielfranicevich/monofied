@@ -2,24 +2,29 @@ import { useState, useCallback, useEffect } from 'react';
 import { useLocalStorage } from '../useLocalStorage';
 import { THEMES } from '../../data/constants';
 import { generateHints } from '../../utils/hintGenerator';
+import { createTurnOrder, selectFirstSpeaker, selectMonos } from '../../utils/monoSelection';
 
 export const useOfflineGameplay = (setScreen, setupData, customLists) => {
-  const { selectedThemes, numPlayers, numMonos, playerNames, showMonoHints } = setupData;
+  const {
+    selectedThemes,
+    numPlayers,
+    numMonos,
+    playerNames,
+    playerIds = [],
+    showMonoHints,
+    turnDirection = 'random'
+  } = setupData;
 
   const [currentPlayerIndex, setCurrentPlayerIndex] = useLocalStorage('mono_game_playerIndex', 0);
   const [gameData, setGameData] = useLocalStorage('mono_game_data', null);
+  const [monoStreaks, setMonoStreaks] = useLocalStorage('mono_game_mono_streaks', {});
   const [wordRevealed, setWordRevealed] = useState(false);
 
-  // Restore screen state on mount if a game is active
   useEffect(() => {
     if (gameData) {
-      if (currentPlayerIndex < gameData.players.length) {
-        setScreen('reveal');
-      } else {
-        setScreen('playing');
-      }
+      setScreen(currentPlayerIndex < gameData.players.length ? 'reveal' : 'playing');
     }
-  }, []); // Run once on mount
+  }, []);
 
   const startGame = useCallback(async () => {
     const allWords = [...new Set(selectedThemes.flatMap(theme => {
@@ -29,49 +34,63 @@ export const useOfflineGameplay = (setScreen, setupData, customLists) => {
     }))];
 
     if (allWords.length === 0) {
-      alert("No hay palabras en los temas seleccionados");
+      alert('No hay palabras en los temas seleccionados');
       return;
     }
 
     const selectedWord = allWords[Math.floor(Math.random() * allWords.length)];
-
-    const finalPlayerNames = playerNames.slice(0, numPlayers).map((name, i) =>
-      name.trim() ? name : `Jugador ${i + 1}`
+    const finalPlayerNames = playerNames.slice(0, numPlayers).map((name, index) =>
+      name.trim() ? name : `Jugador ${index + 1}`
+    );
+    const finalPlayerIds = Array.from(
+      { length: numPlayers },
+      (_, index) => playerIds[index] || `legacy-player-${index}`
     );
 
-    const monoIndices = [];
-    const availableIndices = Array.from({ length: numPlayers }, (_, i) => i);
-    for (let i = 0; i < numMonos; i++) {
-      const randomIndex = Math.floor(Math.random() * availableIndices.length);
-      monoIndices.push(availableIndices[randomIndex]);
-      availableIndices.splice(randomIndex, 1);
-    }
+    const monoIds = selectMonos(finalPlayerIds, numMonos, monoStreaks);
+    const nextStreaks = Object.fromEntries(finalPlayerIds.map(id => [
+      id,
+      monoIds.includes(id) ? (monoStreaks[id] || 0) + 1 : 0
+    ]));
+    setMonoStreaks(nextStreaks);
 
-    const playerOrder = Array.from({ length: numPlayers }, (_, i) => i);
-    for (let i = playerOrder.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [playerOrder[i], playerOrder[j]] = [playerOrder[j], playerOrder[i]];
-    }
+    const firstPlayerId = selectFirstSpeaker(finalPlayerIds, monoIds);
+    const playerOrderIds = createTurnOrder(finalPlayerIds, firstPlayerId, turnDirection);
+    const playerOrder = playerOrderIds.map(id => finalPlayerIds.indexOf(id));
 
     let monoHints = [];
-    if (showMonoHints) {
-      if (numMonos > 0) {
-        monoHints = await generateHints(selectedWord, numMonos);
-      }
+    if (showMonoHints && numMonos > 0) {
+      monoHints = await generateHints(selectedWord, numMonos);
     }
 
     setGameData({
       word: selectedWord,
-      monoIndices: monoIndices,
-      monoHints: monoHints,
+      monoIndices: monoIds.map(id => finalPlayerIds.indexOf(id)),
+      monoHints,
       players: finalPlayerNames,
-      playerOrder: playerOrder,
-      showMonoHints: showMonoHints
+      playerIds: finalPlayerIds,
+      playerOrder,
+      turnDirection,
+      showMonoHints
     });
     setCurrentPlayerIndex(0);
     setWordRevealed(false);
     setScreen('reveal');
-  }, [selectedThemes, playerNames, numPlayers, numMonos, setScreen, customLists, setGameData, setCurrentPlayerIndex]);
+  }, [
+    selectedThemes,
+    playerNames,
+    playerIds,
+    numPlayers,
+    numMonos,
+    setScreen,
+    customLists,
+    monoStreaks,
+    setMonoStreaks,
+    turnDirection,
+    showMonoHints,
+    setGameData,
+    setCurrentPlayerIndex
+  ]);
 
   const showWord = useCallback(() => {
     setWordRevealed(true);
