@@ -131,6 +131,39 @@ const CreateGameForm = ({
 
       </div>
 
+      {newGameSettings.type === "in_person" && (
+        <div className="space-y-3">
+          <label className="block text-sm font-bold text-brand-wood uppercase tracking-wider">
+            Orden de turnos
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setNewGameSettings(s => ({ ...s, turnDirection: "random" }))}
+              className={`p-3 rounded-xl border-2 font-bold transition-all ${newGameSettings.turnDirection !== "right_to_left"
+                ? "bg-brand-wood text-white border-brand-dark"
+                : "bg-white text-brand-wood border-brand-wood/20"}`}
+            >
+              Aleatorio
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewGameSettings(s => ({ ...s, turnDirection: "right_to_left" }))}
+              className={`p-3 rounded-xl border-2 font-bold transition-all ${newGameSettings.turnDirection === "right_to_left"
+                ? "bg-brand-wood text-white border-brand-dark"
+                : "bg-white text-brand-wood border-brand-wood/20"}`}
+            >
+              Derecha a izquierda
+            </button>
+          </div>
+          {newGameSettings.turnDirection === "right_to_left" && (
+            <p className="text-xs text-brand-wood/60">
+              Se sortea quién empieza y luego sigue el jugador de su derecha.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Hints toggle — compact inline row */}
       <div className="flex items-center justify-between px-1">
         <span className="text-sm font-bold text-brand-wood/70 uppercase tracking-wide">Pistas para monos</span>
