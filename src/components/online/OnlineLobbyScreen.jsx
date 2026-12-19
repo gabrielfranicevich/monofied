@@ -15,11 +15,20 @@ const OnlineLobbyScreen = ({ setScreen, onlineGames = [], lanGames = [],
 
   const targetRoomId = roomIdFromUrl || selectedRoomId;
 
-  // Request LAN games when connected
+  // Keep the LAN discovery subscription alive across reconnects.
   useEffect(() => {
-    if (socket) {
+    if (!socket) return;
+
+    const subscribeToLanGames = () => {
       socket.emit('requestLanGames', { localIp });
-    }
+    };
+
+    socket.on('connect', subscribeToLanGames);
+    if (socket.connected) subscribeToLanGames();
+
+    return () => {
+      socket.off('connect', subscribeToLanGames);
+    };
   }, [socket, localIp]);
 
   // Subscribe to live room availability while a room is selected.
@@ -38,12 +47,20 @@ const OnlineLobbyScreen = ({ setScreen, onlineGames = [], lanGames = [],
       setCheckingRoom(false);
     };
 
+    const subscribeToRoomStatus = () => {
+      socket.emit('watchRoomStatus', { roomId: targetRoomId });
+    };
+
     socket.on('roomStatus', handleRoomStatus);
-    socket.emit('watchRoomStatus', { roomId: targetRoomId });
+    socket.on('connect', subscribeToRoomStatus);
+    if (socket.connected) subscribeToRoomStatus();
 
     return () => {
       socket.off('roomStatus', handleRoomStatus);
-      socket.emit('unwatchRoomStatus', { roomId: targetRoomId });
+      socket.off('connect', subscribeToRoomStatus);
+      if (socket.connected) {
+        socket.emit('unwatchRoomStatus', { roomId: targetRoomId });
+      }
     };
   }, [targetRoomId, socket]);
 
