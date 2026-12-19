@@ -147,10 +147,13 @@ class RoomManager {
       creatorPublicIp: clientIp,
       creatorLocalIp: localIp || null,
       contributedThemes: [],
+      monoStreaks: {},
       isPrivate: settings?.isPrivate || false,
       settings: {
         players: Number(settings?.players) || 2,
         type: settings?.type || 'in_person',
+        turnDirection: settings?.type === 'in_person' && settings?.turnDirection === 'right_to_left' ? 'right_to_left' : 'random',
+        showMonoHints: settings?.showMonoHints !== false,
         numMonos: 1,
         selectedThemes: ['básico']
       }
