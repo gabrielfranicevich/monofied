@@ -151,6 +151,7 @@ const SetupScreen = ({
   numMonos, addMono, removeMono, monosExpanded, setMonosExpanded,
   playerNames, updatePlayerName, generateRandomName, namesExpanded, setNamesExpanded,
   showMonoHints, setShowMonoHints,
+  turnDirection, setTurnDirection,
   startGame,
   // New props for custom lists
   customLists, onSaveList, onEditList, onDeleteList, onOpenCreateModal,
@@ -208,6 +209,37 @@ const SetupScreen = ({
       showMonoHints={showMonoHints}
       onToggleMonoHints={() => setShowMonoHints(!showMonoHints)}
     />
+
+    <div className="mb-6 space-y-3">
+      <label className="block text-sm font-bold text-brand-wood uppercase tracking-wider">
+        Orden de turnos
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => setTurnDirection('random')}
+          className={`p-3 rounded-xl border-2 font-bold transition-all ${turnDirection === 'random'
+            ? 'bg-brand-wood text-white border-brand-dark'
+            : 'bg-white text-brand-wood border-brand-wood/20'}`}
+        >
+          Aleatorio
+        </button>
+        <button
+          type="button"
+          onClick={() => setTurnDirection('right_to_left')}
+          className={`p-3 rounded-xl border-2 font-bold transition-all ${turnDirection === 'right_to_left'
+            ? 'bg-brand-wood text-white border-brand-dark'
+            : 'bg-white text-brand-wood border-brand-wood/20'}`}
+        >
+          Derecha a izquierda
+        </button>
+      </div>
+      {turnDirection === 'right_to_left' && (
+        <p className="text-xs text-brand-wood/60">
+          Se sortea quién empieza y luego sigue el jugador de su derecha.
+        </p>
+      )}
+    </div>
 
     <PrimaryButton onClick={handleStart} disabled={isStarting}>
       <Play size={28} />
