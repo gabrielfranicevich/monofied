@@ -22,25 +22,29 @@ const OnlineLobbyScreen = ({ setScreen, onlineGames = [], lanGames = [],
     }
   }, [socket, localIp]);
 
-  // Check room status when targetRoomId changes
+  // Subscribe to live room availability while a room is selected.
   useEffect(() => {
-    if (targetRoomId && socket) {
-      setCheckingRoom(true);
-      socket.emit('checkRoom', { roomId: targetRoomId });
-
-      const handleRoomStatus = (status) => {
-        setRoomStatus(status);
-        setCheckingRoom(false);
-      };
-
-      socket.on('roomStatus', handleRoomStatus);
-
-      return () => {
-        socket.off('roomStatus', handleRoomStatus);
-      };
-    } else {
+    if (!targetRoomId || !socket) {
       setRoomStatus(null);
+      setCheckingRoom(false);
+      return;
     }
+
+    setRoomStatus(null);
+    setCheckingRoom(true);
+
+    const handleRoomStatus = (status) => {
+      setRoomStatus(status);
+      setCheckingRoom(false);
+    };
+
+    socket.on('roomStatus', handleRoomStatus);
+    socket.emit('watchRoomStatus', { roomId: targetRoomId });
+
+    return () => {
+      socket.off('roomStatus', handleRoomStatus);
+      socket.emit('unwatchRoomStatus', { roomId: targetRoomId });
+    };
   }, [targetRoomId, socket]);
 
   const safeLanGames = Array.isArray(lanGames) ? lanGames : [];
