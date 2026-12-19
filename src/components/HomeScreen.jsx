@@ -1,4 +1,4 @@
-import { Play, Users, Sparkles, Wifi, ShieldCheck } from './Icons';
+import { Play, Users } from './Icons';
 
 const HomeScreen = ({ setScreen }) => (
   <main className="home-screen">
@@ -12,7 +12,7 @@ const HomeScreen = ({ setScreen }) => (
 
     <section className="hero-layout">
       <div className="hero-copy">
-        <p className="eyebrow"><Sparkles size={15} /> UN JUEGO DE PISTAS Y ENGAÑOS</p>
+        <p className="eyebrow"><span aria-hidden="true">✳</span> UN JUEGO DE PISTAS Y ENGAÑOS</p>
         <h1>¿Quién es<br /><span>el mono?</span></h1>
         <p className="hero-description">
           Todos conocen la palabra secreta. Bueno, casi todos.
@@ -39,8 +39,8 @@ const HomeScreen = ({ setScreen }) => (
           </button>
         </div>
         <div className="trust-row">
-          <span><ShieldCheck size={15} /> Sin registro</span>
-          <span><Wifi size={15} /> Salas privadas</span>
+          <span><b aria-hidden="true">✓</b> Sin registro</span>
+          <span><b aria-hidden="true">◉</b> Salas privadas</span>
           <span><Users size={15} /> Desde 3 jugadores</span>
         </div>
       </div>
