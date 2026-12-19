@@ -87,7 +87,10 @@ export const useOfflineSetup = () => {
       return next;
     });
     setPlayerIds(prev => {
-      const next = [...normalizedPlayerIds];
+      const next = Array.from(
+        { length: numPlayers },
+        (_, index) => prev[index] || normalizedPlayerIds[index]
+      );
       const [moved] = next.splice(fromIndex, 1);
       next.splice(toIndex, 0, moved);
       return next;
