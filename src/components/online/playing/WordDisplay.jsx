@@ -18,11 +18,29 @@ const formatWord = (word) => {
 
 const WordDisplay = ({ amIMono, word, gamePhase, showMonoHints }) => {
   const [hint, setHint] = useState('');
+  const [isGeneratingHint, setIsGeneratingHint] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
+    setHint('');
+
     if (amIMono && word && showMonoHints) {
-      generateHints(word, 1).then(hints => setHint(hints[0] || ''));
+      setIsGeneratingHint(true);
+      generateHints(word, 1)
+        .then(hints => {
+          if (!cancelled) setHint(hints[0] || '');
+        })
+        .finally(() => {
+          if (!cancelled) setIsGeneratingHint(false);
+        });
+    } else {
+      setIsGeneratingHint(false);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [amIMono, word, showMonoHints]);
 
   return (
@@ -32,10 +50,12 @@ const WordDisplay = ({ amIMono, word, gamePhase, showMonoHints }) => {
           <div className="text-6xl mb-2">🐒</div>
           <div className="text-2xl font-bold text-brand-wood">¡SOS EL MONO!</div>
           
-          {(gamePhase !== 'results' && hint) && (
+          {(gamePhase !== 'results' && (hint || isGeneratingHint)) && (
             <div className="mt-4 p-3 bg-brand-wood/5 rounded-xl border-2 border-brand-wood/10 border-dashed">
               <div className="text-xs font-bold text-brand-wood/50 uppercase tracking-widest mb-1">Si no sabés qué decir:</div>
-              <div className="text-xl font-bold text-brand-bronze uppercase">{hint}</div>
+              {hint
+                ? <div className="text-xl font-bold text-brand-bronze uppercase">{hint}</div>
+                : <div className="text-sm font-semibold text-brand-wood/60">Preparando pista local...</div>}
             </div>
           )}
 
