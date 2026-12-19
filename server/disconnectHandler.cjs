@@ -57,6 +57,7 @@ function setupDisconnectHandler(socket, roomManager) {
                   currentRoom.players.splice(idx, 1);
                   console.log(`Player removed from room ${roomId} (timeout)`);
                   roomManager.broadcastRoomUpdate(roomId);
+                  roomManager.broadcastRoomList();
 
                   if (currentRoom.players.length === 0) {
                     roomManager.deleteRoom(roomId, 'Room deleted (empty)');
