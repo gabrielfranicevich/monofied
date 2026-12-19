@@ -70,11 +70,11 @@ describe('RoomManager', () => {
     expect(initialList.data).toHaveLength(1);
     expect(initialList.data[0].id).toBe(room.id);
 
-    room.players.push({ id: 'extra-socket', playerId: 'p-extra', name: 'Extra' });
+    room.roomName = 'Updated Room';
     manager.broadcastRoomList();
 
     const updates = hostSocket.emitted.filter(event => event.event === 'lanGamesList');
-    expect(updates.at(-1).data[0].players).toBe(2);
+    expect(updates.at(-1).data[0].name).toBe('Updated Room');
 
     manager.unsubscribeFromLanGames(hostSocket.id);
   });
