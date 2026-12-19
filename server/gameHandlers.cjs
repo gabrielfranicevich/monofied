@@ -17,6 +17,7 @@ function setupGameHandlers(socket, roomManager) {
       const wordsArray = (words && words.length > 0) ? words : ['MONO'];
       const word = wordsArray[Math.floor(Math.random() * wordsArray.length)];
 
+      const playerIds = room.players.map(player => player.playerId);
       const numMonosToAssign = Math.min(
         numMonos || settings.numMonos || 1,
         playerIds.length
