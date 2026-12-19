@@ -22,6 +22,7 @@ class MockIO {
 class MockSocket {
   constructor(id) {
     this.id = id;
+    this.connected = true;
     this.joinedRooms = new Set();
     this.emitted = [];
   }
@@ -60,6 +61,38 @@ describe('RoomManager', () => {
     expect(room.players.length).toBe(1);
     expect(room.players[0].name).toBe('Host');
     expect(manager.getRoom(room.id)).toBe(room);
+  });
+
+  it('should stream LAN game lists to subscribed sockets', () => {
+    manager.subscribeToLanGames(hostSocket, '203.0.113.10', '192.168.1.6');
+
+    const initialList = hostSocket.emitted.findLast(event => event.event === 'lanGamesList');
+    expect(initialList.data).toHaveLength(1);
+    expect(initialList.data[0].id).toBe(room.id);
+
+    room.players.push({ id: 'extra-socket', playerId: 'p-extra', name: 'Extra' });
+    manager.broadcastRoomList();
+
+    const updates = hostSocket.emitted.filter(event => event.event === 'lanGamesList');
+    expect(updates.at(-1).data[0].players).toBe(2);
+
+    manager.unsubscribeFromLanGames(hostSocket.id);
+  });
+
+  it('should broadcast sanitized live room status', () => {
+    hostSocket.join(`room-status:${room.id}`);
+    room.gameData = { word: 'secreto' };
+
+    manager.broadcastRoomStatus(room.id);
+
+    const statusEvent = io.emitted.findLast(event =>
+      event.to === `room-status:${room.id}` && event.event === 'roomStatus'
+    );
+
+    expect(statusEvent.data.exists).toBe(true);
+    expect(statusEvent.data.room.players).toHaveLength(1);
+    expect(statusEvent.data.room.gameData).toBeUndefined();
+    expect(statusEvent.data.room.hostId).toBeUndefined();
   });
 
   it('should allow a player to join', () => {
