@@ -166,6 +166,8 @@ function App() {
             editingList={offlineGame.editingList}
             showMonoHints={offlineGame.showMonoHints}
             setShowMonoHints={offlineGame.setShowMonoHints}
+            turnDirection={offlineGame.turnDirection}
+            setTurnDirection={offlineGame.setTurnDirection}
           />
         )}
 
