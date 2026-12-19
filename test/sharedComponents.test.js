@@ -27,6 +27,7 @@ describe('Shared Components Structure', () => {
   it('should have cleaned up SetupScreen imports', () => {
     const setupContent = fs.readFileSync(SETUP_SCREEN, 'utf8');
     expect(setupContent).not.toContain('const PlayerCounter = memo((');
-    expect(setupContent).toContain("import PlayerCounter from '../shared/PlayerCounter'");
+    expect(setupContent).toContain('const PlayerSection = memo((');
+    expect(setupContent).not.toContain("import PlayerCounter from '../shared/PlayerCounter'");
   });
 });
