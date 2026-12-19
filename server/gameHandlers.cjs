@@ -3,6 +3,7 @@
  */
 const { isWordValid } = require('../utils/wordValidation.cjs');
 const { getNextActivePlayerIndex } = require('./utils.cjs');
+const { selectMonos, selectFirstSpeaker, createPlayerOrder } = require('./monoSelection.cjs');
 
 function setupGameHandlers(socket, roomManager) {
 
@@ -16,20 +17,20 @@ function setupGameHandlers(socket, roomManager) {
       const wordsArray = (words && words.length > 0) ? words : ['MONO'];
       const word = wordsArray[Math.floor(Math.random() * wordsArray.length)];
 
-      // Assign Monos
-      const numMonosToAssign = numMonos || settings.numMonos || 1;
-      const playerIds = room.players.map(p => p.playerId);
-      const monoIds = [];
-      const availableIds = [...playerIds];
+      const numMonosToAssign = Math.min(
+        numMonos || settings.numMonos || 1,
+        playerIds.length
+      );
+      const previousStreaks = room.monoStreaks || {};
+      const monoIds = selectMonos(playerIds, numMonosToAssign, previousStreaks);
+      room.monoStreaks = Object.fromEntries(playerIds.map(playerId => [
+        playerId,
+        monoIds.includes(playerId) ? (previousStreaks[playerId] || 0) + 1 : 0
+      ]));
 
-      for (let i = 0; i < numMonosToAssign; i++) {
-        const randomIndex = Math.floor(Math.random() * availableIds.length);
-        monoIds.push(availableIds[randomIndex]);
-        availableIds.splice(randomIndex, 1);
-      }
-
-      // Random Player Order
-      const playerOrderIds = [...playerIds].sort(() => Math.random() - 0.5);
+      const firstPlayerId = selectFirstSpeaker(playerIds, monoIds);
+      const turnDirection = settings.type === 'in_person' ? settings.turnDirection : 'random';
+      const playerOrderIds = createPlayerOrder(playerIds, firstPlayerId, turnDirection);
 
       room.gameData = {
         state: 'playing',
