@@ -64,7 +64,7 @@ class RoomManager {
       room: {
         id: room.id,
         roomName: room.roomName,
-        players: room.players.map(({ playerId, name }) => ({ playerId, name })),
+        players: room.players.map(({ name }) => ({ name })),
         settings: {
           players: room.settings.players,
           type: room.settings.type
