@@ -64,7 +64,7 @@ const getGenerator = async onProgress => {
       try {
         return await pipeline('text-generation', MODEL_ID, {
           device,
-          dtype: 'q4',
+          dtype: device === 'webgpu' ? 'q4f16' : 'q4',
           progress_callback: onProgress
         });
       } catch (error) {
