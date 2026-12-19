@@ -66,7 +66,8 @@ describe('RoomManager', () => {
   it('should stream LAN game lists to subscribed sockets', () => {
     manager.subscribeToLanGames(hostSocket, '203.0.113.10', '192.168.1.6');
 
-    const initialList = hostSocket.emitted.findLast(event => event.event === 'lanGamesList');
+    const initialLists = hostSocket.emitted.filter(event => event.event === 'lanGamesList');
+    const initialList = initialLists[initialLists.length - 1];
     expect(initialList.data).toHaveLength(1);
     expect(initialList.data[0].id).toBe(room.id);
 
@@ -74,7 +75,7 @@ describe('RoomManager', () => {
     manager.broadcastRoomList();
 
     const updates = hostSocket.emitted.filter(event => event.event === 'lanGamesList');
-    expect(updates.at(-1).data[0].name).toBe('Updated Room');
+    expect(updates[updates.length - 1].data[0].name).toBe('Updated Room');
 
     manager.unsubscribeFromLanGames(hostSocket.id);
   });
@@ -85,9 +86,10 @@ describe('RoomManager', () => {
 
     manager.broadcastRoomStatus(room.id);
 
-    const statusEvent = io.emitted.findLast(event =>
+    const statusEvents = io.emitted.filter(event =>
       event.to === `room-status:${room.id}` && event.event === 'roomStatus'
     );
+    const statusEvent = statusEvents[statusEvents.length - 1];
 
     expect(statusEvent.data.exists).toBe(true);
     expect(statusEvent.data.room.players).toHaveLength(1);
