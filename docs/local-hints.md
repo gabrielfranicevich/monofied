@@ -6,7 +6,7 @@ Monofied generates hints in the player's browser with the Granite 4.0 350M instr
 
 - Model: `onnx-community/granite-4.0-350m-ONNX-web`
 - Runtime: Transformers.js 4.3.2, loaded as an ES module.
-- Quantization: Q4.
+- Quantization: Q4F16 on WebGPU (approximately 350 MB of model weights) and Q4 on WASM (approximately 576 MB).
 - Acceleration: WebGPU when available, WASM otherwise.
 - Model and WASM assets use the browser Cache API.
 
